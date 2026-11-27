@@ -9,7 +9,7 @@ links:
   repository: https://github.com/shenwei356/seqkit
 license: MIT
 requirements:
-  commands: [seqkit, mktemp, mv]
+  commands: [seqkit]
 authors:
   - __merge__: /src/_authors/zhang_zhen.yaml
     roles: [author, maintainer]

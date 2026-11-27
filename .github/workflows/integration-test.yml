@@ -57,6 +57,77 @@ jobs:
           test -f _viash.yaml
           test -d target/executable
           test -d target/nextflow
+      - name: Verify release replacement image pins and anonymous digest pulls
+        if: ${{ inputs.published_ref != '' }}
+        env:
+          PUBLISHED_REF: ${{ inputs.published_ref }}
+        run: |
+          set -euo pipefail
+          checked_sha=$(git rev-parse HEAD)
+          manifest="target/replacement-images.tsv"
+          if [[ ! -f "$manifest" ]]; then
+            echo "::error::Missing release replacement manifest $manifest for $PUBLISHED_REF ($checked_sha)"
+            exit 1
+          fi
+          if [[ "$(wc -l < "$manifest")" -ne 3 ]]; then
+            echo "::error::Expected exactly 3 rows in $manifest, found $(wc -l < "$manifest")"
+            exit 1
+          fi
+          empty_docker_config="$(mktemp -d)"
+          trap 'rm -rf "$empty_docker_config"' EXIT
+          expected_components=(fastqc samtools/samtools_fastq samtools/samtools_index)
+          idx=0
+          echo "Verifying release replacement image pins for $PUBLISHED_REF (HEAD=$checked_sha)"
+          while IFS=$'\t' read -r component retention_ref digest_ref extra; do
+            if [[ -z "$component" || -z "$retention_ref" || -z "$digest_ref" || -n "${extra:-}" ]]; then
+              echo "::error::Malformed row $((idx + 1)) in $manifest"
+              exit 1
+            fi
+            expected="${expected_components[$idx]}"
+            if [[ "$component" != "$expected" ]]; then
+              echo "::error::Row $((idx + 1)) in $manifest must be '$expected', got '$component'"
+              exit 1
+            fi
+            ghcr_path="ghcr.io/sunneyxie-lab/cpl-sc-foodie/$component"
+            if [[ ! "$retention_ref" =~ ^${ghcr_path}:[^[:space:]]+$ ]]; then
+              echo "::error::Invalid retention reference '$retention_ref' for $component"
+              exit 1
+            fi
+            if [[ ! "$digest_ref" =~ ^${ghcr_path}@sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::Invalid digest reference '$digest_ref' for $component"
+              exit 1
+            fi
+            expected_digest="${digest_ref#*@}"
+            module="target/nextflow/$component/main.nf"
+            if [[ ! -f "$module" ]] || ! grep -Fq "\"container\" : \"$digest_ref\"" "$module"; then
+              echo "::error::Module $module does not pin literal container digest $digest_ref"
+              exit 1
+            fi
+            if ! actual_digest=$(DOCKER_CONFIG="$empty_docker_config" docker buildx imagetools inspect "$retention_ref" --format '{{.Manifest.Digest}}'); then
+              echo "::error::Failed to resolve retention tag anonymously: $retention_ref"
+              exit 1
+            fi
+            if [[ "$actual_digest" != "$expected_digest" ]]; then
+              echo "::error::Retention tag $retention_ref resolved to '$actual_digest', expected '$expected_digest'"
+              exit 1
+            fi
+            if ! DOCKER_CONFIG="$empty_docker_config" docker pull "$digest_ref"; then
+              echo "::error::Failed anonymous docker pull for $digest_ref"
+              exit 1
+            fi
+            printf 'Verified %s\t%s\t%s\n' "$component" "$retention_ref" "$digest_ref"
+            idx=$((idx + 1))
+          done < "$manifest"
+          if [[ "$idx" -ne 3 ]]; then
+            echo "::error::Expected 3 verified rows from $manifest, got $idx"
+            exit 1
+          fi
+          {
+            echo "Verified release commit: $checked_sha (input ref: $PUBLISHED_REF)"
+            echo '```tsv'
+            cat "$manifest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

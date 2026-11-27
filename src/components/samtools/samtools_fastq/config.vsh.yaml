@@ -1,0 +1,66 @@
+name: samtools_fastq
+namespace: samtools
+description: |
+  Convert a name-grouped SAM/BAM file into paired gzipped FASTQ files using
+  `samtools fastq`, retaining only complete read 1 / read 2 pairs and discarding
+  secondary, supplementary, singleton and both/neither-flagged records.
+keywords: [fastq, bam, sam, samtools]
+links:
+  homepage: https://www.htslib.org/
+  documentation: https://www.htslib.org/doc/1.19/samtools-fasta.html
+references:
+  doi: [10.1093/bioinformatics/btp352, 10.1093/gigascience/giab008]
+license: MIT/Expat
+requirements:
+  commands: [samtools]
+authors:
+  - __merge__: /src/_authors/zhang_zhen.yaml
+    roles: [author, maintainer]
+
+argument_groups:
+  - name: Input
+    arguments:
+      - name: --input
+        type: file
+        required: true
+        must_exist: true
+        description: Name-grouped SAM/BAM file to convert to paired gzipped FASTQs.
+        example: consensus.bam
+
+  - name: Output
+    arguments:
+      - name: --read1
+        type: file
+        direction: output
+        required: true
+        description: Output read 1 gzipped FASTQ file (must end in `.gz` and differ from `--read2`).
+        example: consensus_R1.fq.gz
+      - name: --read2
+        type: file
+        direction: output
+        required: true
+        description: Output read 2 gzipped FASTQ file (must end in `.gz` and differ from `--read1`).
+        example: consensus_R2.fq.gz
+
+resources:
+  - type: bash_script
+    path: script.sh
+
+test_resources:
+  - type: bash_script
+    path: test.sh
+  - path: /src/_utils/test_helpers.sh
+
+engines:
+  - type: docker
+    image: quay.io/biocontainers/samtools:1.19.2--h50ea8bc_1@sha256:9cd15e719101ae8808e4c3f152cca2bf06f9e1ad8551ed43c1e626cb6afdaa02
+    setup:
+      - type: docker
+        run: |
+          samtools --version 2>&1 | head -1 | sed 's/samtools /samtools: /' > /var/software_versions.txt
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [singlecpu, lowmem]

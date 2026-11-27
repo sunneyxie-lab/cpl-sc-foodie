@@ -37,6 +37,7 @@ jobs:
       version: ${{ steps.variables.outputs.version }}
       target_branch: ${{ steps.variables.outputs.target_branch }}
       build_attempt: ${{ steps.variables.outputs.build_attempt }}
+      retention_suffix: ${{ steps.variables.outputs.retention_suffix }}
       components: ${{ steps.components.outputs.matrix }}
     steps:
       - name: Validate publication identity
@@ -56,6 +57,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push && -z "$MODE" ]]; then
             MODE=development
           fi
+          RETENTION_SUFFIX=""
           case "$MODE" in
             development)
               [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && -z "$RELEASE_VERSION" ]] || exit 1
@@ -77,6 +79,7 @@ jobs:
               fi
               VERSION="$RELEASE_VERSION"
               TARGET_BRANCH=release
+              RETENTION_SUFFIX="${VERSION}-build.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
               ;;
             *)
               echo '::error::Called publication mode must be release or integration'
@@ -87,6 +90,7 @@ jobs:
             echo "version=$VERSION"
             echo "target_branch=$TARGET_BRANCH"
             echo "build_attempt=$GITHUB_RUN_ATTEMPT"
+            echo "retention_suffix=$RETENTION_SUFFIX"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
@@ -166,18 +170,43 @@ jobs:
       - name: Build and push production image
         env:
           EXECUTABLE: ${{ matrix.component.executable }}
+          COMPONENT_NAME: ${{ matrix.component.name }}
+          VERSION: ${{ needs.target.outputs.version }}
+          RETENTION_SUFFIX: ${{ needs.target.outputs.retention_suffix }}
         run: |
           "$EXECUTABLE" ---engine docker ---setup build ---verbose
           "$EXECUTABLE" ---engine docker ---setup push ---verbose
+          if [[ -n "$RETENTION_SUFFIX" ]]; then
+            case "$COMPONENT_NAME" in
+              fastqc|samtools/samtools_fastq|samtools/samtools_index)
+                version_ref="ghcr.io/sunneyxie-lab/cpl-sc-foodie/$COMPONENT_NAME:$VERSION"
+                retention_ref="ghcr.io/sunneyxie-lab/cpl-sc-foodie/$COMPONENT_NAME:$RETENTION_SUFFIX"
+                docker tag "$version_ref" "$retention_ref"
+                docker push "$retention_ref"
+                ;;
+            esac
+          fi
       - name: Require anonymous image access
         env:
           COMPONENT_NAME: ${{ matrix.component.name }}
           VERSION: ${{ needs.target.outputs.version }}
+          RETENTION_SUFFIX: ${{ needs.target.outputs.retention_suffix }}
         run: |
           image="ghcr.io/sunneyxie-lab/cpl-sc-foodie/$COMPONENT_NAME:$VERSION"
           if ! DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "$image" > /dev/null; then
             echo "::error::Cannot read $image anonymously. Set the package public and grant this repository Actions Write access, then use Re-run all jobs."
             exit 1
+          fi
+          if [[ -n "$RETENTION_SUFFIX" ]]; then
+            case "$COMPONENT_NAME" in
+              fastqc|samtools/samtools_fastq|samtools/samtools_index)
+                retention_ref="ghcr.io/sunneyxie-lab/cpl-sc-foodie/$COMPONENT_NAME:$RETENTION_SUFFIX"
+                if ! DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "$retention_ref" > /dev/null; then
+                  echo "::error::Cannot read $retention_ref anonymously. Set the package public and grant this repository Actions Write access, then use Re-run all jobs."
+                  exit 1
+                fi
+                ;;
+            esac
           fi
 
   deploy:
@@ -213,6 +242,61 @@ jobs:
           mkdir published
           tar -xzf "$RUNNER_TEMP/build.tar.gz" -C published
           cp -a src assets resources_test_scripts main.nf nextflow.config README.md CHANGELOG.md published/
+      - uses: actions/setup-java@v4
+        if: ${{ needs.target.outputs.retention_suffix != '' }}
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: viash-io/viash-actions/setup@v6
+        if: ${{ needs.target.outputs.retention_suffix != '' }}
+        with:
+          version: '0.9.7'
+      - name: Pin release replacement modules to exact GHCR digests
+        if: ${{ needs.target.outputs.retention_suffix != '' }}
+        env:
+          RETENTION_SUFFIX: ${{ needs.target.outputs.retention_suffix }}
+        run: |
+          set -euo pipefail
+          empty_docker_config="$(mktemp -d)"
+          trap 'rm -rf "$empty_docker_config"' EXIT
+          manifest="published/target/replacement-images.tsv"
+          : > "$manifest"
+          for component in fastqc samtools/samtools_fastq samtools/samtools_index; do
+            ghcr_path="ghcr.io/sunneyxie-lab/cpl-sc-foodie/$component"
+            retention_ref="$ghcr_path:$RETENTION_SUFFIX"
+            if ! digest=$(DOCKER_CONFIG="$empty_docker_config" docker buildx imagetools inspect "$retention_ref" --format '{{.Manifest.Digest}}'); then
+              echo "::error::Failed to inspect retention tag anonymously: $retention_ref"
+              exit 1
+            fi
+            if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::Invalid digest '$digest' resolved from $retention_ref"
+              exit 1
+            fi
+            digest_ref="$ghcr_path@$digest"
+            if ! verified_digest=$(DOCKER_CONFIG="$empty_docker_config" docker buildx imagetools inspect "$digest_ref" --format '{{.Manifest.Digest}}'); then
+              echo "::error::Cannot read digest reference anonymously: $digest_ref"
+              exit 1
+            fi
+            if [[ "$verified_digest" != "$digest" ]]; then
+              echo "::error::Digest mismatch for $digest_ref: expected $digest, got $verified_digest"
+              exit 1
+            fi
+            printf '%s\t%s\t%s\n' "$component" "$retention_ref" "$digest_ref" >> "$manifest"
+            (
+              cd published
+              viash ns build --runner nextflow --query "^${component}$" \
+                --config_mod ".test_resources := []; .runners[.type == 'nextflow'].directives.container := '$digest_ref'"
+            )
+            module="published/target/nextflow/$component/main.nf"
+            if [[ ! -f "$module" ]] || ! grep -Fq "\"container\" : \"$digest_ref\"" "$module"; then
+              echo "::error::Staged module $module is missing literal container digest $digest_ref"
+              exit 1
+            fi
+          done
+          if [[ "$(wc -l < "$manifest")" -ne 3 ]]; then
+            echo "::error::Expected 3 rows in $manifest"
+            exit 1
+          fi
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -246,4 +330,11 @@ jobs:
             echo "Version: $VERSION"
             echo "Source SHA: $GITHUB_SHA"
             echo "Generated SHA: $published_sha"
+            if [[ -f published/target/replacement-images.tsv ]]; then
+              echo ""
+              echo "Pinned replacement images (target/replacement-images.tsv):"
+              echo '```tsv'
+              cat published/target/replacement-images.tsv
+              echo '```'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

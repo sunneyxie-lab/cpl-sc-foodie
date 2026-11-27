@@ -1,0 +1,51 @@
+name: fastqc
+description: |
+  Run FastQC 0.11.9 on a single gzipped FASTQ file with default analysis
+  settings and `--noextract`, writing the native HTML report and ZIP archive
+  into `--outdir`.
+keywords: [fastqc, qc, fastq]
+links:
+  homepage: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/
+  documentation: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/
+license: GPL-3.0-or-later
+requirements:
+  commands: [fastqc]
+authors:
+  - __merge__: /src/_authors/zhang_zhen.yaml
+    roles: [author, maintainer]
+argument_groups:
+  - name: Input
+    arguments:
+      - name: --input
+        type: file
+        required: true
+        must_exist: true
+        description: Input gzipped FASTQ file to analyze.
+        example: sample.R1.fastq.gz
+  - name: Output
+    arguments:
+      - name: --outdir
+        type: file
+        direction: output
+        required: true
+        description: Output directory for the FastQC HTML report and ZIP archive.
+        example: fastqc_out
+resources:
+  - type: bash_script
+    path: script.sh
+test_resources:
+  - type: bash_script
+    path: test.sh
+  - path: /src/_utils/test_helpers.sh
+engines:
+  - type: docker
+    image: docker.io/biocontainers/fastqc:v0.11.9_cv8@sha256:82e5fa413d275a72c3de76e400a3d12a93ebdb4e1ef5391d7f7e9ce686671d8d
+    setup:
+      - type: docker
+        run: |
+          fastqc --version | sed 's/^FastQC v/fastqc: /' > /var/software_versions.txt
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [singlecpu, lowmem]

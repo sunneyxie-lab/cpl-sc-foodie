@@ -7,12 +7,6 @@ links:
   docker_registry: ghcr.io
 version: 0.1.0
 
-repositories:
-  - name: biobox
-    type: vsh
-    repo: biobox
-    tag: v0.5.0
-
 config_mods: |
   .resources += {path: '/src/workflows/utils/labels.config', dest: 'nextflow_labels.config'}
   .runners[.type == 'nextflow'].config.script := 'includeConfig("nextflow_labels.config")'

@@ -185,6 +185,5 @@ dependencies:
   - name: trim_galore
   - name: bismark/bismark_align
   - name: fastqc
-    repository: biobox
 runners:
   - type: nextflow

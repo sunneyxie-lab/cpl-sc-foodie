@@ -74,17 +74,11 @@ workflow run_wf {
         args: [stats: "simplex_stats.txt"],
         toState: ["consensus_bam": "output", "simplex_stats": "stats"]
       )
-    // output_reads must stay null: viash would otherwise give it a default path,
-    // and its -o overrides -1/-2 so no R1/R2 get written.
     | samtools_fastq.run(
         fromState: ["input": "consensus_bam"],
         args: [
-          no_suffix: true,
           read1: "consensus_R1.fq.gz",
           read2: "consensus_R2.fq.gz",
-          output_reads_both: "consensus_other.fq.gz",
-          output: "consensus_stdout.fq",
-          output_reads: null,
         ],
         toState: ["fastq_r1": "read1", "fastq_r2": "read2"]
       )

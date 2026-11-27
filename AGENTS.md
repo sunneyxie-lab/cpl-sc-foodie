@@ -13,8 +13,9 @@ Use the [local Viash commands](docs/development.md#build-and-test-locally).
 
 ## Create a component
 
-Reuse or write a local wrapper. Do not add biobox runtime dependencies; see
-[component conventions](docs/development.md#create-a-component).
+Reuse or write a local component; never add biobox runtime dependencies. Read
+[component conventions](docs/development.md#create-a-component) before creating
+or editing a component.
 
 ## Create a workflow
 
@@ -23,8 +24,12 @@ Use `src/workflows/<name>/` with namespace `workflows`. Follow the
 
 ## Testing
 
-Use synthetic component tests and real-data integration tests. See
-[which checks to run](docs/development.md#testing).
+Use synthetic component tests and real-data integration tests. Follow the
+[testing conventions](docs/development.md#testing).
+
+## GitHub
+
+Use `gh` for GitHub access.
 
 ## Open a pull request
 
