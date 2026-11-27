@@ -3167,22 +3167,9 @@ meta = [
   "requirements" : {
     "commands" : [
       "trim_galore",
-      "python3",
-      "gzip",
-      "mktemp",
-      "mkdir",
-      "dirname",
-      "mv"
+      "python3"
     ]
   },
-  "repositories" : [
-    {
-      "type" : "vsh",
-      "name" : "biobox",
-      "repo" : "biobox",
-      "tag" : "v0.5.0"
-    }
-  ],
   "keywords" : [
     "fastq",
     "trimming",
@@ -3303,20 +3290,12 @@ meta = [
     "engine" : "docker",
     "output" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/target/nextflow/trim_galore",
     "viash_version" : "0.9.7",
-    "git_commit" : "5a16f29ba2febd89756b2a7fccf86c70a553e1cc",
+    "git_commit" : "10796de5a3bc03e5b06cb7cde36587e9ae23dd6f",
     "git_remote" : "https://github.com/sunneyxie-lab/cpl-sc-foodie"
   },
   "package_config" : {
     "name" : "cpl-sc-foodie",
     "version" : "main_build",
-    "repositories" : [
-      {
-        "type" : "vsh",
-        "name" : "biobox",
-        "repo" : "biobox",
-        "tag" : "v0.5.0"
-      }
-    ],
     "viash_version" : "0.9.7",
     "source" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/src",
     "target" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/target",

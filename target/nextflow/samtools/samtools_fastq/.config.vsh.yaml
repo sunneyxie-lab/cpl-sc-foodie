@@ -1,82 +1,67 @@
-name: "samtools_index"
+name: "samtools_fastq"
 namespace: "samtools"
-version: "v0.5.0"
+version: "main_build"
 authors:
-- name: "Emma Rousseau"
+- name: "Zhang Zhen"
   roles:
   - "author"
   - "maintainer"
   info:
     links:
-      github: "emmarousseau"
-      linkedin: "emmarousseau1"
+      email: "zhangzhen@cpl.ac.cn"
 argument_groups:
-- name: "Inputs"
+- name: "Input"
   arguments:
   - type: "file"
     name: "--input"
-    description: "Input file name"
+    description: "Name-grouped SAM/BAM file to convert to paired gzipped FASTQs."
     info: null
+    example:
+    - "consensus.bam"
     must_exist: true
     create_parent: true
     required: true
     direction: "input"
     multiple: false
     multiple_sep: ";"
-- name: "Outputs"
+- name: "Output"
   arguments:
   - type: "file"
-    name: "--output"
-    alternatives:
-    - "-o"
-    description: "Output file name"
+    name: "--read1"
+    description: "Output read 1 gzipped FASTQ file (must end in `.gz` and differ from\
+      \ `--read2`)."
     info: null
     example:
-    - "out.bam.bai"
+    - "consensus_R1.fq.gz"
     must_exist: true
     create_parent: true
     required: true
     direction: "output"
     multiple: false
     multiple_sep: ";"
-- name: "Options"
-  arguments:
-  - type: "boolean_true"
-    name: "--bai"
-    alternatives:
-    - "-b"
-    description: "Generate BAM index"
+  - type: "file"
+    name: "--read2"
+    description: "Output read 2 gzipped FASTQ file (must end in `.gz` and differ from\
+      \ `--read1`)."
     info: null
-    direction: "input"
-  - type: "boolean_true"
-    name: "--csi"
-    alternatives:
-    - "-c"
-    description: "Create a CSI index for BAM files instead of the traditional BAI\
-      \ \nindex. This will be required for genomes with larger chromosome \nsizes.\n"
-    info: null
-    direction: "input"
-  - type: "integer"
-    name: "--min_shift"
-    alternatives:
-    - "-m"
-    description: "Create a CSI index, with a minimum interval size of 2^INT.\n"
-    info: null
-    required: false
-    direction: "input"
+    example:
+    - "consensus_R2.fq.gz"
+    must_exist: true
+    create_parent: true
+    required: true
+    direction: "output"
     multiple: false
     multiple_sep: ";"
 resources:
 - type: "bash_script"
   path: "script.sh"
   is_executable: true
-description: "Index SAM/BAM/CRAM files."
-test_resources:
-- type: "bash_script"
-  path: "test.sh"
-  is_executable: true
 - type: "file"
-  path: "test_data"
+  path: "nextflow_labels.config"
+  dest: "nextflow_labels.config"
+description: "Convert a name-grouped SAM/BAM file into paired gzipped FASTQ files\
+  \ using\n`samtools fastq`, retaining only complete read 1 / read 2 pairs and discarding\n\
+  secondary, supplementary, singleton and both/neither-flagged records.\n"
 info: null
 status: "enabled"
 scope:
@@ -84,21 +69,21 @@ scope:
   target: "public"
 requirements:
   commands:
-  - "ps"
+  - "samtools"
 keywords:
-- "index"
+- "fastq"
 - "bam"
 - "sam"
-- "cram"
+- "samtools"
 license: "MIT/Expat"
 references:
   doi:
   - "10.1093/bioinformatics/btp352"
   - "10.1093/gigascience/giab008"
 links:
-  repository: "https://github.com/samtools/samtools"
+  docker_registry: "ghcr.io"
   homepage: "https://www.htslib.org/"
-  documentation: "https://www.htslib.org/doc/samtools-index.html"
+  documentation: "https://www.htslib.org/doc/1.19/samtools-fasta.html"
 runners:
 - type: "executable"
   id: "executable"
@@ -106,6 +91,9 @@ runners:
 - type: "nextflow"
   id: "nextflow"
   directives:
+    label:
+    - "singlecpu"
+    - "lowmem"
     tag: "$id"
   auto:
     simplifyInput: true
@@ -162,63 +150,42 @@ runners:
       cpu200: "cpus = 200"
       cpu500: "cpus = 500"
       cpu1000: "cpus = 1000"
+    script:
+    - "includeConfig(\"nextflow_labels.config\")"
   debug: false
   container: "docker"
 engines:
 - type: "docker"
   id: "docker"
-  image: "quay.io/biocontainers/samtools:1.19.2--h50ea8bc_1"
-  target_registry: "images.viash-hub.com"
-  target_tag: "v0.5.0"
+  image: "quay.io/biocontainers/samtools:1.19.2--h50ea8bc_1@sha256:9cd15e719101ae8808e4c3f152cca2bf06f9e1ad8551ed43c1e626cb6afdaa02"
   namespace_separator: "/"
   setup:
   - type: "docker"
     run:
-    - "samtools --version 2>&1 | grep -E '^(samtools|Using htslib)' | \\\nsed 's#Using\
-      \ ##;s# \\([0-9\\.]*\\)$#: \\1#' > /var/software_versions.txt\n"
+    - "samtools --version 2>&1 | head -1 | sed 's/samtools /samtools: /' > /var/software_versions.txt\n"
   entrypoint: []
   cmd: null
-- type: "native"
-  id: "native"
 build_info:
-  config: "src/samtools/samtools_index/config.vsh.yaml"
+  config: "src/components/samtools/samtools_fastq/config.vsh.yaml"
   runner: "nextflow"
-  engine: "docker|native"
-  output: "target/nextflow/samtools/samtools_index"
-  executable: "target/nextflow/samtools/samtools_index/main.nf"
+  engine: "docker"
+  output: "target/nextflow/samtools/samtools_fastq"
+  executable: "target/nextflow/samtools/samtools_fastq/main.nf"
   viash_version: "0.9.7"
-  git_commit: "22aaa795e48000019c59668b8b95dc0e86a17d60"
-  git_remote: "https://github.com/viash-hub/biobox"
+  git_commit: "10796de5a3bc03e5b06cb7cde36587e9ae23dd6f"
+  git_remote: "https://github.com/sunneyxie-lab/cpl-sc-foodie"
 package_config:
-  name: "biobox"
-  version: "v0.5.0"
-  summary: "A curated collection of high-quality, standalone bioinformatics components\
-    \ built with [Viash](https://viash.io).\n"
-  description: "`biobox` offers a suite of reliable bioinformatics components, similar\
-    \ to [nf-core/modules](https://github.com/nf-core/modules) and [snakemake-wrappers/bio](https://github.com/snakemake/snakemake-wrappers/tree/master/bio),\
-    \ but built using the [Viash](https://viash.io) framework.\n\nThis approach emphasizes\
-    \ **reusability**, **reproducibility**, and adherence to **best practices**. Key\
-    \ features of `biobox` components include:\n\n* **Standalone & Nextflow Ready:**\
-    \ Run components directly via the command line or seamlessly integrate them into\
-    \ Nextflow workflows.\n* **High Quality Standards:**\n    * Comprehensive documentation\
-    \ for components and parameters.\n    * Full exposure of underlying tool arguments.\n\
-    \    * Containerized (Docker) for dependency management and reproducibility.\n\
-    \    * Unit tested for verified functionality.\n"
+  name: "cpl-sc-foodie"
+  version: "main_build"
   info: null
   viash_version: "0.9.7"
   source: "src"
   target: "target"
   config_mods:
-  - ".requirements.commands += ['ps']\n"
-  - ".engines += { type: \"native\" }"
-  - ".engines[.type == 'docker'].target_registry := 'images.viash-hub.com'"
-  - ".engines[.type == 'docker'].target_tag := 'v0.5.0'"
-  keywords:
-  - "bioinformatics"
-  - "modules"
-  - "sequencing"
-  license: "MIT"
-  organization: "vsh"
+  - ".resources += {path: '/src/workflows/utils/labels.config', dest: 'nextflow_labels.config'}\n\
+    .runners[.type == 'nextflow'].config.script := 'includeConfig(\"nextflow_labels.config\"\
+    )'"
+  - ".test_resources := []"
+  organization: "sunneyxie-lab"
   links:
-    repository: "https://github.com/viash-hub/biobox"
-    issue_tracker: "https://github.com/viash-hub/biobox/issues"
+    docker_registry: "ghcr.io"

@@ -3327,18 +3327,8 @@ meta = [
     {
       "name" : "fastqc",
       "repository" : {
-        "type" : "vsh",
-        "repo" : "biobox",
-        "tag" : "v0.5.0"
+        "type" : "local"
       }
-    }
-  ],
-  "repositories" : [
-    {
-      "type" : "vsh",
-      "name" : "biobox",
-      "repo" : "biobox",
-      "tag" : "v0.5.0"
     }
   ],
   "license" : "MIT",
@@ -3429,20 +3419,12 @@ meta = [
     "engine" : "native",
     "output" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/target/nextflow/workflows/raw_fastq_align",
     "viash_version" : "0.9.7",
-    "git_commit" : "5a16f29ba2febd89756b2a7fccf86c70a553e1cc",
+    "git_commit" : "10796de5a3bc03e5b06cb7cde36587e9ae23dd6f",
     "git_remote" : "https://github.com/sunneyxie-lab/cpl-sc-foodie"
   },
   "package_config" : {
     "name" : "cpl-sc-foodie",
     "version" : "main_build",
-    "repositories" : [
-      {
-        "type" : "vsh",
-        "name" : "biobox",
-        "repo" : "biobox",
-        "tag" : "v0.5.0"
-      }
-    ],
     "viash_version" : "0.9.7",
     "source" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/src",
     "target" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/target",
@@ -3464,7 +3446,7 @@ include { fditools } from "${meta.resources_dir}/../../../nextflow/fditools/main
 include { seqkit } from "${meta.resources_dir}/../../../nextflow/seqkit/main.nf"
 include { trim_galore } from "${meta.resources_dir}/../../../nextflow/trim_galore/main.nf"
 include { bismark_align } from "${meta.resources_dir}/../../../nextflow/bismark/bismark_align/main.nf"
-include { fastqc } from "${meta.root_dir}/dependencies/vsh/vsh/biobox/v0.5.0/nextflow/fastqc/main.nf"
+include { fastqc } from "${meta.resources_dir}/../../../nextflow/fastqc/main.nf"
 
 // inner workflow
 // user-provided Nextflow code

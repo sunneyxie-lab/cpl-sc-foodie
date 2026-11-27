@@ -452,9 +452,9 @@ RUN fgumi --version 2>&1 | head -1 | sed 's/fgumi /fgumi: /' > /var/software_ver
 
 LABEL org.opencontainers.image.authors="Zhang Zhen"
 LABEL org.opencontainers.image.description="Companion container for running component fgumi fgumi_simplex"
-LABEL org.opencontainers.image.created="2026-11-19T06:04:40Z"
+LABEL org.opencontainers.image.created="2026-11-27T08:47:27Z"
 LABEL org.opencontainers.image.source="https://github.com/fulcrumgenomics/fgumi"
-LABEL org.opencontainers.image.revision="5a16f29ba2febd89756b2a7fccf86c70a553e1cc"
+LABEL org.opencontainers.image.revision="10796de5a3bc03e5b06cb7cde36587e9ae23dd6f"
 LABEL org.opencontainers.image.version="main_build"
 
 VIASHDOCKER

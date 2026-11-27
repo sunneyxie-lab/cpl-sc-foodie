@@ -196,9 +196,7 @@ dependencies:
   - name: bismark/bismark_align
   - name: restore_consensus_tags
   - name: samtools/samtools_fastq
-    repository: biobox
   - name: samtools/samtools_index
-    repository: biobox
 
 runners:
   - type: nextflow

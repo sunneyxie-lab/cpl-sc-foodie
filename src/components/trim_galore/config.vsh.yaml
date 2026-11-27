@@ -11,7 +11,7 @@ links:
   repository: https://github.com/FelixKrueger/TrimGalore
 license: GPL-3.0
 requirements:
-  commands: [trim_galore, python3, gzip, mktemp, mkdir, dirname, mv]
+  commands: [trim_galore, python3]
 authors:
   - __merge__: /src/_authors/zhang_zhen.yaml
     roles: [author, maintainer]

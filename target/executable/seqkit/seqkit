@@ -451,9 +451,9 @@ ENTRYPOINT []
 RUN seqkit version > /var/software_versions.txt
 LABEL org.opencontainers.image.authors="Zhang Zhen"
 LABEL org.opencontainers.image.description="Companion container for running component seqkit"
-LABEL org.opencontainers.image.created="2026-11-19T06:04:40Z"
+LABEL org.opencontainers.image.created="2026-11-27T08:47:27Z"
 LABEL org.opencontainers.image.source="https://github.com/shenwei356/seqkit"
-LABEL org.opencontainers.image.revision="5a16f29ba2febd89756b2a7fccf86c70a553e1cc"
+LABEL org.opencontainers.image.revision="10796de5a3bc03e5b06cb7cde36587e9ae23dd6f"
 LABEL org.opencontainers.image.version="main_build"
 
 VIASHDOCKER
@@ -779,13 +779,13 @@ if [[ "$VIASH_ENGINE_TYPE" == "docker" ]]; then
   # build docker image
   elif [ "$VIASH_MODE" == "setup" ]; then
     ViashDockerSetup "$VIASH_DOCKER_IMAGE_ID" "$VIASH_SETUP_STRATEGY"
-    ViashDockerCheckCommands "$VIASH_DOCKER_IMAGE_ID" 'seqkit' 'mktemp' 'mv' 'bash'
+    ViashDockerCheckCommands "$VIASH_DOCKER_IMAGE_ID" 'seqkit' 'bash'
     exit 0
   fi
 
   # check if docker image exists
   ViashDockerSetup "$VIASH_DOCKER_IMAGE_ID" ifneedbepullelsecachedbuild
-  ViashDockerCheckCommands "$VIASH_DOCKER_IMAGE_ID" 'seqkit' 'mktemp' 'mv' 'bash'
+  ViashDockerCheckCommands "$VIASH_DOCKER_IMAGE_ID" 'seqkit' 'bash'
 fi
 
 # setting computational defaults

@@ -18,7 +18,7 @@ description: |
 keywords: [foodie, barcode, fastq]
 license: MIT
 requirements:
-  commands: [fdi, mktemp, mv]
+  commands: [fdi]
 authors:
   - __merge__: /src/_authors/zhang_zhen.yaml
     roles: [author, maintainer]

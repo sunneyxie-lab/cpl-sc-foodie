@@ -3419,26 +3419,14 @@ meta = [
     {
       "name" : "samtools/samtools_fastq",
       "repository" : {
-        "type" : "vsh",
-        "repo" : "biobox",
-        "tag" : "v0.5.0"
+        "type" : "local"
       }
     },
     {
       "name" : "samtools/samtools_index",
       "repository" : {
-        "type" : "vsh",
-        "repo" : "biobox",
-        "tag" : "v0.5.0"
+        "type" : "local"
       }
-    }
-  ],
-  "repositories" : [
-    {
-      "type" : "vsh",
-      "name" : "biobox",
-      "repo" : "biobox",
-      "tag" : "v0.5.0"
     }
   ],
   "license" : "MIT",
@@ -3529,20 +3517,12 @@ meta = [
     "engine" : "native",
     "output" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/target/nextflow/workflows/consensus_dedup",
     "viash_version" : "0.9.7",
-    "git_commit" : "5a16f29ba2febd89756b2a7fccf86c70a553e1cc",
+    "git_commit" : "10796de5a3bc03e5b06cb7cde36587e9ae23dd6f",
     "git_remote" : "https://github.com/sunneyxie-lab/cpl-sc-foodie"
   },
   "package_config" : {
     "name" : "cpl-sc-foodie",
     "version" : "main_build",
-    "repositories" : [
-      {
-        "type" : "vsh",
-        "name" : "biobox",
-        "repo" : "biobox",
-        "tag" : "v0.5.0"
-      }
-    ],
     "viash_version" : "0.9.7",
     "source" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/src",
     "target" : "/home/runner/work/cpl-sc-foodie/cpl-sc-foodie/target",
@@ -3570,8 +3550,8 @@ include { filter_cells } from "${meta.resources_dir}/../../../nextflow/filter_ce
 include { fgumi_simplex } from "${meta.resources_dir}/../../../nextflow/fgumi/fgumi_simplex/main.nf"
 include { bismark_align } from "${meta.resources_dir}/../../../nextflow/bismark/bismark_align/main.nf"
 include { restore_consensus_tags } from "${meta.resources_dir}/../../../nextflow/restore_consensus_tags/main.nf"
-include { samtools_fastq } from "${meta.root_dir}/dependencies/vsh/vsh/biobox/v0.5.0/nextflow/samtools/samtools_fastq/main.nf"
-include { samtools_index } from "${meta.root_dir}/dependencies/vsh/vsh/biobox/v0.5.0/nextflow/samtools/samtools_index/main.nf"
+include { samtools_fastq } from "${meta.resources_dir}/../../../nextflow/samtools/samtools_fastq/main.nf"
+include { samtools_index } from "${meta.resources_dir}/../../../nextflow/samtools/samtools_index/main.nf"
 
 // inner workflow
 // user-provided Nextflow code
@@ -3651,17 +3631,11 @@ workflow run_wf {
         args: [stats: "simplex_stats.txt"],
         toState: ["consensus_bam": "output", "simplex_stats": "stats"]
       )
-    // output_reads must stay null: viash would otherwise give it a default path,
-    // and its -o overrides -1/-2 so no R1/R2 get written.
     | samtools_fastq.run(
         fromState: ["input": "consensus_bam"],
         args: [
-          no_suffix: true,
           read1: "consensus_R1.fq.gz",
           read2: "consensus_R2.fq.gz",
-          output_reads_both: "consensus_other.fq.gz",
-          output: "consensus_stdout.fq",
-          output_reads: null,
         ],
         toState: ["fastq_r1": "read1", "fastq_r2": "read2"]
       )
